@@ -9,11 +9,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_PROD = process.env.NODE_ENV === 'production' || path.basename(__dirname) === 'dist';
 const ADMIN_USERNAME = (process.env.ADMIN_USERNAME || 'burak').trim().toLowerCase();
 const ADMIN_ENV_PASSCODE = (process.env.ADMIN_PASSCODE || '').trim();
 
-const DATA_DIR = path.resolve(__dirname, 'data');
+const ROOT_DIR = path.basename(__dirname) === 'dist' ? path.resolve(__dirname, '..') : __dirname;
+const DATA_DIR = path.resolve(ROOT_DIR, 'data');
 const STORE_PATH = path.resolve(DATA_DIR, 'portal_store.json');
 const UPLOAD_DIR = path.resolve(DATA_DIR, 'uploads');
 
@@ -755,12 +756,12 @@ async function startServer() {
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, allowedHosts: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
+    const distDir = path.resolve(ROOT_DIR, 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.resolve(distDir, 'index.html'));
